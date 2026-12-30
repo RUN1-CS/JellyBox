@@ -6,14 +6,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record AudioUpload(byte type, String sourceKey, String dimension, BlockPos pos,
+public record AudioUpload(byte kind, String sourceKey, String dimension, BlockPos pos,
                           int rate, byte[] pcm) implements CustomPacketPayload {
     public static final Type<AudioUpload> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath("jellybox", "audio_upload"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AudioUpload> STREAM_CODEC =
             StreamCodec.of(
                     (b, p) -> {
-                        b.writeByte(p.type);
+                        b.writeByte(p.kind);
                         b.writeUtf(p.sourceKey);
                         b.writeUtf(p.dimension);
                         b.writeBoolean(p.pos != null);

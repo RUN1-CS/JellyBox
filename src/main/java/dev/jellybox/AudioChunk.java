@@ -5,14 +5,14 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 
-public record AudioChunk(byte type, String sourceKey, String dimension, double x, double y,
+public record AudioChunk(byte kind, String sourceKey, String dimension, double x, double y,
                          double z, int rate, byte[] pcm) implements CustomPacketPayload {
     public static final Type<AudioChunk> TYPE =
             new Type<>(ResourceLocation.fromNamespaceAndPath("jellybox", "audio_chunk"));
     public static final StreamCodec<RegistryFriendlyByteBuf, AudioChunk> STREAM_CODEC =
             StreamCodec.of(
                     (b, p) -> {
-                        b.writeByte(p.type);
+                        b.writeByte(p.kind);
                         b.writeUtf(p.sourceKey);
                         b.writeUtf(p.dimension);
                         b.writeDouble(p.x);

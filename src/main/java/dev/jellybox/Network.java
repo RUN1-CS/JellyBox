@@ -21,12 +21,12 @@ public final class Network {
         String dimension = level.dimension().location().toString();
         Vec3 location;
 
-        if (payload.type() == RADIO) {
+        if (payload.kind() == RADIO) {
             if (!dimension.equals(payload.dimension()) || payload.pos() == null
                     || !payload.sourceKey().equals(dimension + ":" + payload.pos().toShortString())
                     || !level.getBlockState(payload.pos()).is(Jellybox.RADIO.get())) return;
             location = Vec3.atCenterOf(payload.pos());
-        } else if (payload.type() == BOOMBOX) {
+        } else if (payload.kind() == BOOMBOX) {
             if (!payload.sourceKey().equals(sender.getUUID().toString())
                     || !sender.getInventory().contains(new ItemStack(Jellybox.BOOMBOX.get()))) return;
             location = sender.position();
@@ -35,7 +35,7 @@ public final class Network {
         }
 
         PacketDistributor.sendToPlayersNear(level, sender, location.x, location.y, location.z, 32,
-                new AudioChunk(payload.type(), payload.sourceKey(), dimension, location.x, location.y,
+                new AudioChunk(payload.kind(), payload.sourceKey(), dimension, location.x, location.y,
                         location.z, payload.rate(), payload.pcm()));
     }
 }
