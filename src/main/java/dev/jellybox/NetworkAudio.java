@@ -77,6 +77,7 @@ public final class NetworkAudio {
                     if (line != null) {
                         line.stop();
                         line.flush();
+                        lineRate = 0;
                     }
                     continue;
                 }

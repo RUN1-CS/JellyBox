@@ -1,39 +1,37 @@
 {
   "parent": "minecraft:block/block",
+  "format_version": "1.9.0",
+  "credit": "Made with Blockbench",
+  "texture_size": [64, 64],
   "textures": {
-    "front": "jellybox:block/radio_front",
-    "side": "jellybox:block/radio_side",
-    "particle": "jellybox:block/radio_side"
+    "0": "jellybox:block/radio",
+    "1": "jellybox:block/antena",
+    "particle": "jellybox:block/radio"
   },
   "elements": [
     {
-      "from": [1, 0, 5],
-      "to": [15, 9, 11],
+      "from": [0, 0, 0],
+      "to": [16, 8, 8],
       "faces": {
-        "north": {
-          "texture": "#front",
-          "uv": [1, 7, 15, 16]
-        },
-        "south": {
-          "texture": "#side",
-          "uv": [1, 7, 15, 16]
-        },
-        "east": {
-          "texture": "#side",
-          "uv": [5, 7, 11, 16]
-        },
-        "west": {
-          "texture": "#side",
-          "uv": [5, 7, 11, 16]
-        },
-        "up": {
-          "texture": "#side",
-          "uv": [1, 5, 15, 11]
-        },
-        "down": {
-          "texture": "#side",
-          "uv": [1, 5, 15, 11]
-        }
+        "north": { "uv": [0, 0, 16, 8], "texture": "#0" },
+        "east": { "uv": [16, 8, 24, 16], "texture": "#0" },
+        "south": { "uv": [0, 8, 16, 16], "texture": "#0" },
+        "west": { "uv": [16, 16, 24, 24], "texture": "#0" },
+        "up": { "uv": [0, 16, 16, 24], "texture": "#0" },
+        "down": { "uv": [16, 0, 32, 8], "texture": "#0" }
+      }
+    },
+    {
+      "from": [0.5, 13, 3],
+      "to": [10, 14, 4],
+      "rotation": { "angle": -22.5, "axis": "z", "origin": [-4, 5, 0] },
+      "faces": {
+        "north": { "uv": [0, 0, 9.5, 1], "texture": "#1" },
+        "east": { "uv": [0, 4, 1, 5], "texture": "#1" },
+        "south": { "uv": [0, 1, 9.5, 2], "texture": "#1" },
+        "west": { "uv": [1, 4, 2, 5], "texture": "#1" },
+        "up": { "uv": [0, 2, 9.5, 3], "texture": "#1" },
+        "down": { "uv": [0, 3, 9.5, 4], "texture": "#1" }
       }
     }
   ]
