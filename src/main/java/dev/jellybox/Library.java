@@ -24,20 +24,40 @@ public final class Library {
             .followRedirects(HttpClient.Redirect.NORMAL).build();
 
     public static List<Track> local(String query) throws IOException {
-        // Relative paths are inside the game folder; absolute paths work too
-        Path root = FMLPaths.GAMEDIR.get().resolve(JellyboxClient.FOLDER.get());
-        Files.createDirectories(root);
-        String q = query.toLowerCase(Locale.ROOT);
-        try (Stream<Path> files = Files.walk(root)) {
-            return files.filter(Files::isRegularFile).sorted().map(p -> {
-                String file = p.getFileName().toString();
-                int dot = file.lastIndexOf('.');
-                String ext = file.substring(dot + 1).toLowerCase(Locale.ROOT);
-                if (dot < 1 || !Set.of("mp3", "ogg", "wav").contains(ext)) return null;
-                return new Track(file.substring(0, dot), ext, () -> Files.newInputStream(p));
-            }).filter(t -> t != null && t.name().toLowerCase(Locale.ROOT).contains(q)).toList();
-        }
+    Path root = FMLPaths.GAMEDIR.get().resolve(JellyboxClient.FOLDER.get());
+    Files.createDirectories(root);
+
+    String q = query.toLowerCase(Locale.ROOT);
+
+    try (Stream<Path> files = Files.walk(root, FileVisitOption.FOLLOW_LINKS)) {
+        return files
+                .filter(Files::isRegularFile)
+                .filter(p -> {
+                    String file = p.getFileName().toString();
+                    int dot = file.lastIndexOf('.');
+
+                    if (dot < 1) return false;
+
+                    String ext = file.substring(dot + 1).toLowerCase(Locale.ROOT);
+
+                    return Set.of("mp3", "ogg", "wav").contains(ext)
+                            && file.substring(0, dot).toLowerCase(Locale.ROOT).contains(q);
+                })
+                .sorted()
+                .map(p -> {
+                    String file = p.getFileName().toString();
+                    int dot = file.lastIndexOf('.');
+                    String ext = file.substring(dot + 1).toLowerCase(Locale.ROOT);
+
+                    return new Track(
+                            file.substring(0, dot),
+                            ext,
+                            () -> Files.newInputStream(p)
+                    );
+                })
+                .toList();
     }
+}
 
     public static List<Track> jellyfin(String query) throws Exception {
         String base = JellyboxClient.URL.get().strip().replaceAll("/+$", "");

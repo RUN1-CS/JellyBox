@@ -1,10 +1,6 @@
 {
   "type": "minecraft:crafting_shaped",
-  "pattern": [
-    "PIP",
-    "PNP",
-    "PPP"
-  ],
+  "pattern": ["PIP", "PNP", "PPP"],
   "key": {
     "P": {
       "item": "minecraft:oak_planks"
