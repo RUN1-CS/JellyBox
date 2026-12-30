@@ -11,6 +11,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import net.neoforged.neoforge.registries.*;
 
 import java.util.function.Consumer;
@@ -40,6 +41,9 @@ public class Jellybox {
                 e.accept(BOOMBOX.get());
             }
         });
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToServer(AudioUpload.TYPE, AudioUpload.STREAM_CODEC, Network::handleUpload)
+                .playToClient(AudioChunk.TYPE, AudioChunk.STREAM_CODEC, (p, c) -> {}));
     }
 
     private static class BoomboxItem extends Item {

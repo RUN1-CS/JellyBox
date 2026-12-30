@@ -15,6 +15,7 @@ import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.common.ModConfigSpec;
 import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.lwjgl.glfw.GLFW;
 
 @Mod(value = "jellybox", dist = Dist.CLIENT)
@@ -36,6 +37,10 @@ public class JellyboxClient {
         container.registerConfig(ModConfig.Type.CLIENT, SPEC);
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(OPEN));
+        modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
+                .playToServer(AudioUpload.TYPE, AudioUpload.STREAM_CODEC, (p, c) -> {})
+                .playToClient(AudioChunk.TYPE, AudioChunk.STREAM_CODEC,
+                        (p, c) -> NetworkAudio.receive(p)));
 
         Jellybox.openRadio = pos -> Minecraft.getInstance().setScreen(new MusicScreen(Output.radio(pos)));
         Jellybox.openBoombox = () -> Minecraft.getInstance().setScreen(new MusicScreen(Output.boombox()));
@@ -46,6 +51,7 @@ public class JellyboxClient {
             float volume = mc.options.getSoundSourceVolume(SoundSource.MASTER)
                     * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
             PLAYER.update(mc, volume);
+            NetworkAudio.update(mc, volume);
             // Keep vanilla music from playing over ours
             if (PLAYER.isActive()) mc.getMusicManager().stopPlaying();
         });

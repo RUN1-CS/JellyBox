@@ -7,6 +7,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import net.minecraft.client.Minecraft;
+import net.neoforged.neoforge.network.PacketDistributor;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryStack;
@@ -105,6 +106,7 @@ public class Player {
     }
 
     public void stop() {
+        if (session != null) sendEnd();
         if (session != null) {
             session.stopped = true;
             try {
@@ -216,16 +218,51 @@ public class Player {
         if (boombox) s.eq.set(JellyboxClient.LOW.get(), JellyboxClient.MID.get(), JellyboxClient.HIGH.get());
         float[] gain = {left, right};
         int frames = count / channels;
+        byte[] raw = new byte[frames * 4];
         byte[] out = new byte[frames * 4];
         for (int i = 0; i < frames; i++) {
             for (int c = 0; c < 2; c++) {
                 float x = samples[i * channels + Math.min(c, channels - 1)];
                 if (boombox) x = s.eq.process(c, x);
-                int y = Math.max(-32768, Math.min(32767, Math.round(x * gain[c])));
+                int rawY = Math.max(-32768, Math.min(32767, Math.round(x)));
+                int y = Math.max(-32768, Math.min(32767, Math.round(rawY * gain[c])));
+                raw[i * 4 + c * 2] = (byte) rawY;
+                raw[i * 4 + c * 2 + 1] = (byte) (rawY >> 8);
                 out[i * 4 + c * 2] = (byte) y;
                 out[i * 4 + c * 2 + 1] = (byte) (y >> 8);
             }
         }
+        sendNetwork(raw, rate);
         s.line.write(out, 0, out.length);
+    }
+
+    private void sendNetwork(byte[] pcm, int rate) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || output.type() == Output.Type.HEADPHONES) return;
+        String dimension = output.type() == Output.Type.RADIO
+                ? output.dimension().location().toString()
+                : mc.level.dimension().location().toString();
+        String sourceKey = output.type() == Output.Type.RADIO
+                ? dimension + ":" + output.pos().toShortString()
+                : mc.player.getUUID().toString();
+        PacketDistributor.sendToServer(new AudioUpload(
+                output.type() == Output.Type.RADIO ? Network.RADIO : Network.BOOMBOX,
+                sourceKey, dimension, output.type() == Output.Type.RADIO ? output.pos() : null,
+                rate, pcm));
+    }
+
+    private void sendEnd() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || output.type() == Output.Type.HEADPHONES) return;
+        String dimension = output.type() == Output.Type.RADIO
+                ? output.dimension().location().toString()
+                : mc.level.dimension().location().toString();
+        String sourceKey = output.type() == Output.Type.RADIO
+                ? dimension + ":" + output.pos().toShortString()
+                : mc.player.getUUID().toString();
+        PacketDistributor.sendToServer(new AudioUpload(
+                output.type() == Output.Type.RADIO ? Network.RADIO : Network.BOOMBOX,
+                sourceKey, dimension, output.type() == Output.Type.RADIO ? output.pos() : null,
+                0, new byte[0]));
     }
 }
