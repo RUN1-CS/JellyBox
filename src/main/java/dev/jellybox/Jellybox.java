@@ -1,47 +1,56 @@
 package dev.jellybox;
 
-import com.mojang.blaze3d.platform.InputConstants;
-import net.minecraft.client.KeyMapping;
-import net.minecraft.client.Minecraft;
-import net.minecraft.sounds.SoundSource;
-import net.neoforged.api.distmarker.Dist;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.config.ModConfig;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.ConfigurationScreen;
-import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
-import net.neoforged.neoforge.common.ModConfigSpec;
-import net.neoforged.neoforge.common.NeoForge;
-import org.lwjgl.glfw.GLFW;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.*;
 
-@Mod(value = "jellybox", dist = Dist.CLIENT)
+import java.util.function.Consumer;
+
+/** Blocks and items, loaded on both client and server. */
+@Mod("jellybox")
 public class Jellybox {
-    private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
-    public static final ModConfigSpec.ConfigValue<String> URL = B.define("jellyfinUrl", "");
-    public static final ModConfigSpec.ConfigValue<String> API_KEY = B.define("apiKey", "");
-    public static final ModConfigSpec.ConfigValue<String> FOLDER = B.define("musicFolder", "music");
-    private static final ModConfigSpec SPEC = B.build();
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks("jellybox");
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems("jellybox");
 
-    public static final Player PLAYER = new Player();
-    private static final KeyMapping OPEN = new KeyMapping("key.jellybox.open",
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_M, "key.categories.jellybox");
+    public static final DeferredBlock<RadioBlock> RADIO = BLOCKS.register("radio", () -> new RadioBlock(
+            BlockBehaviour.Properties.of().strength(1f).sound(SoundType.WOOD).noOcclusion()));
+    public static final DeferredItem<BlockItem> RADIO_ITEM = ITEMS.registerSimpleBlockItem(RADIO);
+    public static final DeferredItem<Item> BOOMBOX = ITEMS.register("boombox",
+            () -> new BoomboxItem(new Item.Properties().stacksTo(1)));
 
-    public Jellybox(IEventBus modBus, ModContainer container) {
-        container.registerConfig(ModConfig.Type.CLIENT, SPEC);
-        container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
-        modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(OPEN));
+    // Filled in by the client, so the server never loads screen classes
+    static Consumer<BlockPos> openRadio = pos -> {};
+    static Runnable openBoombox = () -> {};
 
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> {
-            Minecraft mc = Minecraft.getInstance();
-            while (OPEN.consumeClick()) mc.setScreen(new MusicScreen());
-            // Follows the Master and Jukebox/Note Blocks sliders
-            PLAYER.volume = mc.options.getSoundSourceVolume(SoundSource.MASTER)
-                    * mc.options.getSoundSourceVolume(SoundSource.RECORDS);
-            // Keep vanilla music from playing over ours
-            if (PLAYER.isActive()) mc.getMusicManager().stopPlaying();
+    public Jellybox(IEventBus modBus) {
+        BLOCKS.register(modBus);
+        ITEMS.register(modBus);
+        modBus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) {
+                e.accept(RADIO_ITEM.get());
+                e.accept(BOOMBOX.get());
+            }
         });
+    }
+
+    private static class BoomboxItem extends Item {
+        BoomboxItem(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            if (level.isClientSide) openBoombox.run();
+            return InteractionResultHolder.sidedSuccess(player.getItemInHand(hand), level.isClientSide);
+        }
     }
 }

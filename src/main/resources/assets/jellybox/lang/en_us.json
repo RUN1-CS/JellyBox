@@ -4,5 +4,10 @@
   "jellybox.configuration.jellyfinUrl": "Jellyfin server URL",
   "jellybox.configuration.apiKey": "Jellyfin API key",
   "jellybox.configuration.musicFolder": "Local music folder",
-  "jellybox.configuration.title": "Jellybox settings"
+  "jellybox.configuration.title": "Jellybox settings",
+  "block.jellybox.radio": "Radio",
+  "item.jellybox.boombox": "Boombox",
+  "jellybox.configuration.low": "Boombox low (dB)",
+  "jellybox.configuration.mid": "Boombox medium (dB)",
+  "jellybox.configuration.high": "Boombox high (dB)"
 }

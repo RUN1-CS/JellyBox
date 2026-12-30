@@ -25,7 +25,7 @@ public final class Library {
 
     public static List<Track> local(String query) throws IOException {
         // Relative paths are inside the game folder; absolute paths work too
-        Path root = FMLPaths.GAMEDIR.get().resolve(Jellybox.FOLDER.get());
+        Path root = FMLPaths.GAMEDIR.get().resolve(JellyboxClient.FOLDER.get());
         Files.createDirectories(root);
         String q = query.toLowerCase(Locale.ROOT);
         try (Stream<Path> files = Files.walk(root)) {
@@ -40,8 +40,8 @@ public final class Library {
     }
 
     public static List<Track> jellyfin(String query) throws Exception {
-        String base = Jellybox.URL.get().strip().replaceAll("/+$", "");
-        String key = Jellybox.API_KEY.get().strip();
+        String base = JellyboxClient.URL.get().strip().replaceAll("/+$", "");
+        String key = JellyboxClient.API_KEY.get().strip();
         if (base.isEmpty() || key.isEmpty())
             throw new IOException("Set the server URL and API key in Mods > Jellybox > Config");
 

@@ -1,6 +1,11 @@
 package dev.jellybox;
 
 import javazoom.jl.decoder.*;
+import net.minecraft.client.Camera;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
 import net.minecraft.client.Minecraft;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.stb.STBVorbis;
@@ -16,7 +21,8 @@ import java.util.*;
 
 /** Playlist controls run on the client thread; decoding runs on one worker per track. */
 public class Player {
-    public volatile float volume = 1f;
+    private volatile float left = 1f, right = 1f;
+    private volatile Output output = Output.headphones();
     public volatile String status = "Stopped";
     public boolean shuffle;
 
@@ -28,6 +34,49 @@ public class Player {
         volatile boolean stopped, paused;
         volatile InputStream in;
         SourceDataLine line;
+        Equalizer eq;
+    }
+
+    public Output output() {
+        return output;
+    }
+
+    /** Moves the sound to another device; playback carries on. */
+    public void setOutput(Output o) {
+        output = o;
+    }
+
+    /** Called every client tick to position the sound. */
+    public void update(Minecraft mc, float volume) {
+        float l = volume, r = volume;
+        if (mc.level == null || mc.player == null) {
+            stop();
+            return;
+        }
+        if (output.type() == Output.Type.BOOMBOX
+                && !mc.player.getInventory().contains(new ItemStack(Jellybox.BOOMBOX.get()))) {
+            stop();
+            output = Output.headphones();
+        } else if (output.type() == Output.Type.RADIO) {
+            BlockPos pos = output.pos();
+            if (!mc.level.dimension().equals(output.dimension())) {
+                l = r = 0;
+            } else if (mc.level.isLoaded(pos) && !mc.level.getBlockState(pos).is(Jellybox.RADIO.get())) {
+                stop();
+                output = Output.headphones();
+            } else {
+                Camera camera = mc.gameRenderer.getMainCamera();
+                Vec3 to = Vec3.atCenterOf(pos).subtract(camera.getPosition());
+                float gain = volume * (float) Math.max(0, 1 - to.length() / 32);
+                Vec3 dir = to.normalize();
+                Vector3f side = camera.getLeftVector();
+                float pan = (float) -(dir.x * side.x() + dir.y * side.y() + dir.z * side.z());
+                l = gain * (pan > 0 ? 1 - 0.7f * pan : 1);
+                r = gain * (pan < 0 ? 1 + 0.7f * pan : 1);
+            }
+        }
+        left = l;
+        right = r;
     }
 
     public void play(List<Track> tracks, int i) {
@@ -151,10 +200,11 @@ public class Player {
 
     private void write(Session s, short[] samples, int count, int rate, int channels) throws Exception {
         if (s.line == null) {
-            AudioFormat format = new AudioFormat(rate, 16, channels, true, false);
+            AudioFormat format = new AudioFormat(rate, 16, 2, true, false);
             s.line = AudioSystem.getSourceDataLine(format);
-            s.line.open(format);
+            s.line.open(format, rate / 2); // about 125 ms, so sliders respond quickly
             s.line.start();
+            s.eq = new Equalizer(rate);
         }
         if (s.paused) {
             s.line.stop();
@@ -162,12 +212,19 @@ public class Player {
             s.line.start();
         }
         if (s.stopped) return;
-        float v = volume;
-        byte[] out = new byte[count * 2];
-        for (int i = 0; i < count; i++) {
-            int x = (int) (samples[i] * v);
-            out[i * 2] = (byte) x;
-            out[i * 2 + 1] = (byte) (x >> 8);
+        boolean boombox = output.type() == Output.Type.BOOMBOX;
+        if (boombox) s.eq.set(JellyboxClient.LOW.get(), JellyboxClient.MID.get(), JellyboxClient.HIGH.get());
+        float[] gain = {left, right};
+        int frames = count / channels;
+        byte[] out = new byte[frames * 4];
+        for (int i = 0; i < frames; i++) {
+            for (int c = 0; c < 2; c++) {
+                float x = samples[i * channels + Math.min(c, channels - 1)];
+                if (boombox) x = s.eq.process(c, x);
+                int y = Math.max(-32768, Math.min(32767, Math.round(x * gain[c])));
+                out[i * 4 + c * 2] = (byte) y;
+                out[i * 4 + c * 2 + 1] = (byte) (y >> 8);
+            }
         }
         s.line.write(out, 0, out.length);
     }

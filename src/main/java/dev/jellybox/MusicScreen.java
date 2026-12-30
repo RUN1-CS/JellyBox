@@ -1,6 +1,8 @@
 package dev.jellybox;
 
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.neoforged.neoforge.common.ModConfigSpec;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.ObjectSelectionList;
@@ -19,12 +21,21 @@ public class MusicScreen extends Screen {
     private String message = "";
     private int request;
 
-    public MusicScreen() {
+    private final Output output;
+
+    /** A null output keeps whatever is currently playing where it is. */
+    public MusicScreen(Output output) {
         super(Component.literal("Jellybox"));
+        this.output = output;
     }
 
     @Override
     protected void init() {
+        Player p = JellyboxClient.PLAYER;
+        if (output != null) p.setOutput(output);
+        else if (!p.hasTrack()) p.setOutput(Output.headphones());
+        boolean eq = p.output().type() == Output.Type.BOOMBOX;
+
         int w = Math.min(320, width - 20), x = (width - w) / 2;
         EditBox search = new EditBox(font, x, 24, w - 170, 20, Component.literal("Search"));
         search.setValue(query);
@@ -34,9 +45,15 @@ public class MusicScreen extends Screen {
         button("Files", x + w - 132, 24, 50, () -> { remote = false; load(); });
         button("Jellyfin", x + w - 78, 24, 78, () -> { remote = true; load(); });
 
-        list = addRenderableWidget(new TrackList(height - 108));
+        list = addRenderableWidget(new TrackList(height - (eq ? 132 : 108)));
 
-        Player p = Jellybox.PLAYER;
+        if (eq) {
+            int sw = w / 3;
+            addRenderableWidget(new EqSlider(x, height - 80, sw - 2, "Low", JellyboxClient.LOW));
+            addRenderableWidget(new EqSlider(x + sw, height - 80, sw - 2, "Medium", JellyboxClient.MID));
+            addRenderableWidget(new EqSlider(x + sw * 2, height - 80, sw, "High", JellyboxClient.HIGH));
+        }
+
         int bw = w / 5, y = height - 30;
         button("Prev", x, y, bw - 2, () -> p.skip(-1));
         button("Play/Pause", x + bw, y, bw - 2, () -> {
@@ -53,7 +70,7 @@ public class MusicScreen extends Screen {
     }
 
     private Component shuffleLabel() {
-        return Component.literal("Shuffle: " + (Jellybox.PLAYER.shuffle ? "on" : "off"));
+        return Component.literal("Shuffle: " + (JellyboxClient.PLAYER.shuffle ? "on" : "off"));
     }
 
     private void button(String label, int x, int y, int w, Runnable action) {
@@ -100,8 +117,36 @@ public class MusicScreen extends Screen {
         super.render(g, mouseX, mouseY, partial);
         g.drawCenteredString(font, title, width / 2, 8, 0xFFFFFF);
         g.drawCenteredString(font, message, width / 2, height / 2, 0xAAAAAA);
-        g.drawCenteredString(font, font.plainSubstrByWidth(Jellybox.PLAYER.status, width - 10),
+        g.drawCenteredString(font, font.plainSubstrByWidth(JellyboxClient.PLAYER.status, width - 10),
                 width / 2, height - 46, 0x55FF55);
+    }
+
+    @Override
+    public void removed() {
+        JellyboxClient.LOW.save(); // writes the whole config file
+    }
+
+    private static class EqSlider extends AbstractSliderButton {
+        private final String name;
+        private final ModConfigSpec.IntValue setting;
+
+        EqSlider(int x, int y, int w, String name, ModConfigSpec.IntValue setting) {
+            super(x, y, w, 20, Component.empty(), (setting.get() + 12) / 24.0);
+            this.name = name;
+            this.setting = setting;
+            updateMessage();
+        }
+
+        @Override
+        protected void updateMessage() {
+            int db = setting.get();
+            setMessage(Component.literal(name + ": " + (db > 0 ? "+" : "") + db + " dB"));
+        }
+
+        @Override
+        protected void applyValue() {
+            setting.set((int) Math.round(value * 24) - 12);
+        }
     }
 
     @Override
@@ -133,7 +178,7 @@ public class MusicScreen extends Screen {
             }
 
             void play() {
-                Jellybox.PLAYER.play(tracks, i);
+                JellyboxClient.PLAYER.play(tracks, i);
             }
 
             @Override
