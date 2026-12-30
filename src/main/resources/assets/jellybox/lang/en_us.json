@@ -1,0 +1,8 @@
+{
+  "key.jellybox.open": "Open Jellybox",
+  "key.categories.jellybox": "Jellybox",
+  "jellybox.configuration.jellyfinUrl": "Jellyfin server URL",
+  "jellybox.configuration.apiKey": "Jellyfin API key",
+  "jellybox.configuration.musicFolder": "Local music folder",
+  "jellybox.configuration.title": "Jellybox settings"
+}
