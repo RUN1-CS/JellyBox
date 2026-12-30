@@ -38,7 +38,6 @@ public class JellyboxClient {
         container.registerExtensionPoint(IConfigScreenFactory.class, ConfigurationScreen::new);
         modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(OPEN));
         modBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").optional()
-                .playToServer(AudioUpload.TYPE, AudioUpload.STREAM_CODEC, (p, c) -> {})
                 .playToClient(AudioChunk.TYPE, AudioChunk.STREAM_CODEC,
                         (p, c) -> NetworkAudio.receive(p)));
 
